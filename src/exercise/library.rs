@@ -92,6 +92,10 @@ impl ExerciseLibrary {
 
             let path = entry.path();
             if !path.is_dir() {
+                warnings.push(LoadWarning {
+                        folder_name: self.root.display().to_string(),
+                        message: format!("{} is not a directory. Skipping.", path.display()),
+                    });
                 continue;
             }
 
@@ -116,19 +120,6 @@ impl ExerciseLibrary {
 
         exercises.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
         (exercises, warnings)
-    }
-
-    /// Loads a single exercise by name using a case-insensitive folder lookup.
-    pub fn get(&self, name: &str) -> Result<Exercise, ExerciseError> {
-        let folder_path = self
-            .find_folder_case_insensitive(name)?
-            .ok_or_else(|| ExerciseError::NotFound(name.to_string()))?;
-        let actual_name = folder_path
-            .file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or(name)
-            .to_string();
-        Self::load_exercise_folder(&folder_path, &actual_name)
     }
 
     /// Creates a new exercise folder with `description.txt`, `tags.txt`, and `Image.<ext>`.
@@ -344,33 +335,6 @@ impl ExerciseLibrary {
         Ok(None)
     }
 
-    fn load_exercise_folder(folder_path: &Path, name: &str) -> Result<Exercise, ExerciseError> {
-        let files = Self::locate_exercise_files(folder_path, name)?;
-        let description = fs::read_to_string(&files.description_path)
-            .map_err(|source| ExerciseError::Io {
-                context: format!(
-                    "Failed to read description '{}'",
-                    files.description_path.display()
-                ),
-                source,
-            })?
-            .trim()
-            .to_string();
-
-        let tags_raw = fs::read_to_string(&files.tags_path).map_err(|source| ExerciseError::Io {
-            context: format!("Failed to read tags '{}'", files.tags_path.display()),
-            source,
-        })?;
-
-        Ok(Exercise {
-            name: name.to_string(),
-            folder_path: folder_path.to_path_buf(),
-            image_path: files.image_path,
-            description,
-            tags: parse_tags(&tags_raw),
-        })
-    }
-
     fn locate_exercise_files(
         folder_path: &Path,
         folder_name: &str,
@@ -431,6 +395,35 @@ impl ExerciseLibrary {
             image_path: image_paths.remove(0),
         })
     }
+
+    fn load_exercise_folder(folder_path: &Path, name: &str) -> Result<Exercise, ExerciseError> {
+        let files = Self::locate_exercise_files(folder_path, name)?;
+        let description = fs::read_to_string(&files.description_path)
+            .map_err(|source| ExerciseError::Io {
+                context: format!(
+                    "Failed to read description '{}'",
+                    files.description_path.display()
+                ),
+                source,
+            })?
+            .trim()
+            .to_string();
+
+        let tags_raw = fs::read_to_string(&files.tags_path).map_err(|source| ExerciseError::Io {
+            context: format!("Failed to read tags '{}'", files.tags_path.display()),
+            source,
+        })?;
+
+        Ok(Exercise {
+            name: name.to_string(),
+            folder_path: folder_path.to_path_buf(),
+            image_path: files.image_path,
+            description,
+            tags: parse_tags(&tags_raw),
+        })
+    }
+
+    
 }
 
 struct ExerciseFiles {

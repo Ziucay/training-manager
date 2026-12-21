@@ -1,7 +1,7 @@
 [package]
 name = "training-manager"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 description = "A local Linux desktop application for managing gym exercises and training sessions."
 
 [dependencies]
