@@ -110,6 +110,7 @@ Keep to the Rust's most popular coding conventions, rely on official sources and
 - Do not introduce new dependencies without justification.
 - Do not make breaking API changes without approval.
 - Keep things simple. Only add additional services if absolutely necessary.
+- Use MCP for git commands if you need to Pull, create PR, etc.
 
 # Documentation
 
