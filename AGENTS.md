@@ -8,7 +8,7 @@ It allows user to add new gym exercises to it's exercise library. Exercise libra
 
 Gym exercise should have: an image(JPEG,PNG, or GIF), a description, tags(hands, legs, easy, hard, weights, cardio, etc)
 
-To keep things human editable, image, description, and tags of one exercise should be in the same folder. Folder names should be unique(it will be immportant for following feeatures). Description and tags should be separate .txt files. Description is just a plain text, tags is a set of words separated by a space. Image file should be named "Image" + ".jpg\.gif\.jpeg\.png". Description file should be named "description.txt". Tags file should be named "tags.txt". Make all correctness checks case-insensitive.
+To keep things human editable, image, description, and tags of one exercise should be in the same folder. Folder names should be unique(it will be important for following feeatures). Description and tags should be separate .txt files. Description is just a plain text, tags is a set of words separated by a space. Image file should be named "Image" + ".jpg\.gif\.jpeg\.png". Description file should be named "description.txt". Tags file should be named "tags.txt". Make all correctness checks case-insensitive.
 
 ## Training session
 
