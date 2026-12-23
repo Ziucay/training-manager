@@ -1,1 +1,6 @@
-
+/target
+/exercise-library
+/user-profiles
+*.swp
+*~
+.DS_Store
