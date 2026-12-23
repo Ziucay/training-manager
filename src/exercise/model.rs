@@ -170,14 +170,14 @@ pub fn validate_image_path(path: &Path) -> Result<String, ExerciseError> {
 }
 
 /// Parses space-separated tags from text, deduplicating case-insensitively
-/// while preserving the first-seen casing and order.
+/// while preserving order and switching to lowercase.
 pub fn parse_tags(raw: &str) -> Vec<String> {
     let mut seen = HashSet::new();
     let mut result = Vec::new();
     for token in raw.split_whitespace() {
         let key = token.to_lowercase();
         if seen.insert(key) {
-            result.push(token.to_string());
+            result.push(token.to_lowercase());
         }
     }
     result
@@ -238,7 +238,7 @@ mod tests {
     #[test]
     fn parse_and_format_tags_deduplicate_case_insensitively() {
         let tags = parse_tags("  Hands   legs  HANDS  Easy\teasy  weights ");
-        assert_eq!(tags, vec!["Hands", "legs", "Easy", "weights"]);
-        assert_eq!(format_tags(&tags), "Hands legs Easy weights");
+        assert_eq!(tags, vec!["hands", "legs", "easy", "weights"]);
+        assert_eq!(format_tags(&tags), "hands legs easy weights");
     }
 }

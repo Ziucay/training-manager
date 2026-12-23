@@ -556,6 +556,9 @@ fn show_exercise_card(
         .inner_margin(egui::Margin::same(10))
         .show(ui, |ui| {
             ui.set_width((width - 20.0).max(120.0));
+            ui.vertical_centered(|ui| {
+            
+            
             ui.set_min_height(CARD_IMAGE_HEIGHT + 115.0);
 
             show_image_box(
@@ -568,7 +571,7 @@ fn show_exercise_card(
 
             ui.add_space(8.0);
             ui.add(
-                egui::Label::new(RichText::new(&exercise.name).strong().size(15.0)).truncate(),
+                egui::Label::new(RichText::new(&exercise.name ).strong().size(15.0)).truncate(),
             );
             ui.add_space(4.0);
 
@@ -590,6 +593,7 @@ fn show_exercise_card(
             ui.add_space(6.0);
             let snippet = truncate_text(&exercise.description, CARD_MAX_DESC_CHARS);
             ui.label(RichText::new(snippet).small().weak());
+            })
         });
 
     let response = ui.interact(
