@@ -7,11 +7,11 @@ A local Linux desktop application for managing gym exercises and training sessio
 - **Exercise library core logic** (`src/exercise/`) supporting creating, loading, updating, renaming, and deleting exercises stored as human-editable folders.
 - **Main desktop window** (`src/ui/`) with tab navigation (`Exercise Library`, `Training Sessions`, `Training History`, `Settings`) and **Minimize**, **Fullscreen**, and **Exit** controls.
 - **Exercise Library tab** with a responsive card grid (image, trimmed tags, trimmed description), search/filter, unfolded detail view, create/edit forms with native image picker (JPG, JPEG, PNG, GIF including animated GIFs), and delete confirmation.
-- **Local user profiles** stored in `user-profiles/`. Startup automatically opens the sole profile, asks the user to choose when several exist, or offers profile creation when none exist. Each profile has its own `exercise-library/` folder.
+- **Local user profiles** stored in `user-profiles/`. Startup automatically opens the sole profile, asks the user to choose when several exist, or offers profile creation when none exist. Profiles share the root `exercise-library/`; profile-specific session and history data lives under each profile folder.
 
 ## Exercise Library Format
 
-Exercises live inside the `exercise-library/` folder. Each exercise has its own uniquely-named subdirectory (checked case-insensitively):
+Exercises live inside the shared `exercise-library/` folder at the application data root. Each exercise has its own uniquely-named subdirectory (checked case-insensitively):
 
 ```text
 exercise-library/

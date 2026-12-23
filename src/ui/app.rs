@@ -49,7 +49,7 @@ impl TrainingManagerApp {
         let profile_store = ProfileStore::new(user_profiles_root);
         let profiles = profile_store.list().unwrap_or_default();
         let profile = (profiles.len() == 1).then(|| profiles[0].clone());
-        let exercise_tab = profile.as_ref().map(|p| Self::exercise_tab_for(p));
+        let exercise_tab = profile.as_ref().map(|_| Self::exercise_tab_for());
         Self {
             active_tab: MainTab::ExerciseLibrary,
             profile_store,
@@ -61,14 +61,12 @@ impl TrainingManagerApp {
         }
     }
 
-    fn exercise_tab_for(profile: &UserProfile) -> ExerciseTab {
-        ExerciseTab::new(ExerciseLibrary::new(
-            profile.folder_path.join(ExerciseLibrary::DEFAULT_DIR_NAME),
-        ))
+    fn exercise_tab_for() -> ExerciseTab {
+        ExerciseTab::new(ExerciseLibrary::new(ExerciseLibrary::DEFAULT_DIR_NAME))
     }
 
     fn choose_profile(&mut self, profile: UserProfile) {
-        self.exercise_tab = Some(Self::exercise_tab_for(&profile));
+        self.exercise_tab = Some(Self::exercise_tab_for());
         self.profile = Some(profile);
         self.profile_error = None;
     }
