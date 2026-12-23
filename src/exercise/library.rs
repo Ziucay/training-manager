@@ -3,8 +3,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use super::model::{
+    DESCRIPTION_FILENAME, Exercise, ExerciseError, ExerciseInput, IMAGE_BASENAME, TAGS_FILENAME,
     format_tags, is_valid_image_filename, parse_tags, validate_folder_name, validate_image_path,
-    Exercise, ExerciseError, ExerciseInput, DESCRIPTION_FILENAME, IMAGE_BASENAME, TAGS_FILENAME,
 };
 
 /// Non-fatal issue encountered when loading an invalid folder from the library.
@@ -93,9 +93,9 @@ impl ExerciseLibrary {
             let path = entry.path();
             if !path.is_dir() {
                 warnings.push(LoadWarning {
-                        folder_name: self.root.display().to_string(),
-                        message: format!("{} is not a directory. Skipping.", path.display()),
-                    });
+                    folder_name: self.root.display().to_string(),
+                    message: format!("{} is not a directory. Skipping.", path.display()),
+                });
                 continue;
             }
 
@@ -143,7 +143,10 @@ impl ExerciseLibrary {
 
         let folder_path = self.root.join(&name);
         fs::create_dir(&folder_path).map_err(|source| ExerciseError::Io {
-            context: format!("Failed to create exercise folder '{}'", folder_path.display()),
+            context: format!(
+                "Failed to create exercise folder '{}'",
+                folder_path.display()
+            ),
             source,
         })?;
 
@@ -212,7 +215,8 @@ impl ExerciseLibrary {
             .unwrap_or(original_name)
             .to_string();
 
-        let is_same_case_insensitive = current_actual_name.to_lowercase() == new_name.to_lowercase();
+        let is_same_case_insensitive =
+            current_actual_name.to_lowercase() == new_name.to_lowercase();
         if !is_same_case_insensitive {
             if let Some(conflict) = self.find_folder_case_insensitive(&new_name)? {
                 let conflict_name = conflict
@@ -379,7 +383,9 @@ impl ExerciseLibrary {
         if image_paths.is_empty() {
             return Err(ExerciseError::InvalidFolder {
                 folder: folder_name.to_string(),
-                reason: "missing image file ('Image.jpg', 'Image.jpeg', 'Image.png', or 'Image.gif').".into(),
+                reason:
+                    "missing image file ('Image.jpg', 'Image.jpeg', 'Image.png', or 'Image.gif')."
+                        .into(),
             });
         }
         if image_paths.len() > 1 {
@@ -409,10 +415,11 @@ impl ExerciseLibrary {
             .trim()
             .to_string();
 
-        let tags_raw = fs::read_to_string(&files.tags_path).map_err(|source| ExerciseError::Io {
-            context: format!("Failed to read tags '{}'", files.tags_path.display()),
-            source,
-        })?;
+        let tags_raw =
+            fs::read_to_string(&files.tags_path).map_err(|source| ExerciseError::Io {
+                context: format!("Failed to read tags '{}'", files.tags_path.display()),
+                source,
+            })?;
 
         Ok(Exercise {
             name: name.to_string(),
@@ -422,8 +429,6 @@ impl ExerciseLibrary {
             tags: parse_tags(&tags_raw),
         })
     }
-
-    
 }
 
 struct ExerciseFiles {
@@ -571,7 +576,11 @@ mod tests {
         fs::write(valid_dir.join("Tags.TXT"), "core easy").unwrap();
         fs::write(valid_dir.join("image.GIF"), b"gif-bytes").unwrap();
 
-        fs::write(invalid_dir.join("description.txt"), "Missing image and tags").unwrap();
+        fs::write(
+            invalid_dir.join("description.txt"),
+            "Missing image and tags",
+        )
+        .unwrap();
 
         let library = ExerciseLibrary::new(&lib_dir);
         let (exercises, warnings) = library.load_all();
