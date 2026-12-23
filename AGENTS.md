@@ -111,6 +111,7 @@ Keep to the Rust's most popular coding conventions, rely on official sources and
 - Do not make breaking API changes without approval.
 - Keep things simple. Only add additional services if absolutely necessary.
 - Use MCP for git commands if you need to Pull, create PR, etc.
+- make changes in new branches with "ai-" prefix, then make a PR to main branch.
 
 # Documentation
 
@@ -120,8 +121,9 @@ Keep to the Rust's most popular coding conventions, rely on official sources and
 - Include examples for new public functionality.
 
 # Roadmap
+Steps specified as (Done) are considered complete, do not reimplement them.
 
-1. The application has a core logic for exercise library. UI can show exercises, and add new ones. UI can be opened and closed. UI is responsive and resizable reasonably for computer screen. Exercise library tab is fully functional.
+1. (Done) The application has a core logic for exercise library. UI can show exercises, and add new ones. UI can be opened and closed. UI is responsive and resizable reasonably for computer screen. Exercise library tab is fully functional.
 2. The application has a core logic for user profiles. It has functional greeting screen with features described above.
 3. The application has a core logic for training sessions as described. The Training Sessions tab is fully functional. Training history not implemented right now.
 4. The application can save training history, The training history tab is fully functional.
