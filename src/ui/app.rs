@@ -2,6 +2,7 @@ use eframe::egui;
 use std::path::PathBuf;
 
 use super::exercise_tab::ExerciseTab;
+use super::profiles_screen::ProfilesScreen;
 use crate::exercise::ExerciseLibrary;
 use crate::profile::{ProfileStore, UserProfile};
 
@@ -35,75 +36,27 @@ impl MainTab {
 /// Root `eframe` application holding navigation state and tab views.
 pub struct TrainingManagerApp {
     active_tab: MainTab,
-    profile_store: ProfileStore,
     profile: Option<UserProfile>,
-    profiles: Vec<UserProfile>,
-    exercise_tab: Option<ExerciseTab>,
-    profile_name_input: String,
-    profile_error: Option<String>,
+    profile_screen: ProfilesScreen,
+    exercise_tab: ExerciseTab,
 }
 
 impl TrainingManagerApp {
     /// Creates the app rooted at the given `user-profiles` folder path.
-    pub fn new(user_profiles_root: PathBuf) -> Self {
-        let profile_store = ProfileStore::new(user_profiles_root);
-        let profiles = profile_store.list().unwrap_or_default();
-        let profile = (profiles.len() == 1).then(|| profiles[0].clone());
-        let exercise_tab = profile.as_ref().map(|_| Self::exercise_tab_for());
+    pub fn new(app_root: PathBuf) -> Self {
+
+        let library = ExerciseLibrary::new(&app_root);
+        let exercise_tab = ExerciseTab::new(library);
+
+        let profile_store = ProfileStore::new(&app_root);
+        let profile_screen = ProfilesScreen::new(profile_store);
+        
         Self {
             active_tab: MainTab::ExerciseLibrary,
-            profile_store,
-            profiles,
-            profile,
+            profile_screen,
+            profile: None,
             exercise_tab,
-            profile_name_input: String::new(),
-            profile_error: None,
         }
-    }
-
-    fn exercise_tab_for() -> ExerciseTab {
-        ExerciseTab::new(ExerciseLibrary::new(ExerciseLibrary::DEFAULT_DIR_NAME))
-    }
-
-    fn choose_profile(&mut self, profile: UserProfile) {
-        self.exercise_tab = Some(Self::exercise_tab_for());
-        self.profile = Some(profile);
-        self.profile_error = None;
-    }
-
-    fn show_greeting(&mut self, ui: &mut egui::Ui) {
-        ui.vertical_centered(|ui| {
-            ui.add_space(100.0);
-            ui.heading("Welcome to Training Manager");
-            ui.add_space(12.0);
-            if self.profiles.is_empty() {
-                ui.label("Create a profile to get started.");
-            } else {
-                ui.label("Choose a profile to continue.");
-                for profile in self.profiles.clone() {
-                    if ui.button(&profile.name).clicked() {
-                        self.choose_profile(profile);
-                    }
-                }
-            }
-            ui.add_space(14.0);
-            ui.horizontal(|ui| {
-                ui.label("Profile name");
-                ui.text_edit_singleline(&mut self.profile_name_input);
-                if ui.button("Create Profile").clicked() {
-                    match self.profile_store.create(&self.profile_name_input) {
-                        Ok(profile) => {
-                            self.profiles.push(profile.clone());
-                            self.choose_profile(profile);
-                        }
-                        Err(error) => self.profile_error = Some(error.to_string()),
-                    }
-                }
-            });
-            if let Some(error) = &self.profile_error {
-                ui.colored_label(egui::Color32::LIGHT_RED, error);
-            }
-        });
     }
 
     fn show_top_bar(&mut self, ctx: &egui::Context) {
@@ -171,17 +124,19 @@ impl TrainingManagerApp {
 
 impl eframe::App for TrainingManagerApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        if self.profile.is_none() {
-            egui::CentralPanel::default().show(ctx, |ui| self.show_greeting(ui));
+        if self.profile.is_none() && self.profile_screen.profile.is_none() {
+
+            egui::CentralPanel::default().show(ctx, |ui| self.profile_screen.show(ui, ctx));
             return;
+        }
+        else if self.profile.is_none() {
+            self.profile = self.profile_screen.profile.take();
         }
         self.show_top_bar(ctx);
 
         egui::CentralPanel::default().show(ctx, |ui| match self.active_tab {
             MainTab::ExerciseLibrary => self
                 .exercise_tab
-                .as_mut()
-                .expect("selected profile has exercise tab")
                 .show(ui, ctx),
             MainTab::TrainingSessions => {
                 Self::show_placeholder(ui, "Training Sessions", "Planned for roadmap step 3.")

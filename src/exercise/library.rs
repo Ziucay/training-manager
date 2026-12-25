@@ -37,7 +37,7 @@ impl ExerciseLibrary {
 
     /// Creates a new library handle pointing at `root`.
     pub fn new(root: impl Into<PathBuf>) -> Self {
-        Self { root: root.into() }
+        Self { root: root.into().join(Self::DEFAULT_DIR_NAME) }
     }
 
     /// Returns the root folder path of this exercise library.
@@ -464,7 +464,7 @@ mod tests {
         fs::create_dir_all(&assets).unwrap();
 
         let src_img = write_dummy_image(&assets, "pushups.PNG");
-        let library = ExerciseLibrary::new(&lib_dir);
+        let library = ExerciseLibrary::new(tmp.path());
 
         let created = library
             .create(&ExerciseInput {
@@ -566,9 +566,8 @@ mod tests {
     #[test]
     fn load_accepts_case_insensitive_filenames_and_reports_invalid_folders() {
         let tmp = TempDir::new().unwrap();
-        let lib_dir = tmp.path().join("exercise-library");
-        let valid_dir = lib_dir.join("Plank");
-        let invalid_dir = lib_dir.join("Broken");
+        let valid_dir = tmp.path().join(ExerciseLibrary::DEFAULT_DIR_NAME).join("Plank");
+        let invalid_dir = tmp.path().join(ExerciseLibrary::DEFAULT_DIR_NAME).join("Broken");
         fs::create_dir_all(&valid_dir).unwrap();
         fs::create_dir_all(&invalid_dir).unwrap();
 
@@ -582,7 +581,7 @@ mod tests {
         )
         .unwrap();
 
-        let library = ExerciseLibrary::new(&lib_dir);
+        let library = ExerciseLibrary::new(tmp.path());
         let (exercises, warnings) = library.load_all();
 
         assert_eq!(exercises.len(), 1);

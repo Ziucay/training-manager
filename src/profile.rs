@@ -51,7 +51,7 @@ impl ProfileStore {
     pub const DEFAULT_DIR_NAME: &'static str = "user-profiles";
 
     pub fn new(root: impl Into<PathBuf>) -> Self {
-        Self { root: root.into() }
+        Self { root: root.into().join(Self::DEFAULT_DIR_NAME) }
     }
     pub fn root(&self) -> &Path {
         &self.root
@@ -142,7 +142,7 @@ mod tests {
     #[test]
     fn creates_lists_and_finds_profiles_case_insensitively() {
         let temp = tempdir().unwrap();
-        let store = ProfileStore::new(temp.path().join("user-profiles"));
+        let store = ProfileStore::new(temp.path());
         let profile = store.create(" Alice ").unwrap();
         assert_eq!(profile.name, "Alice");
         assert_eq!(store.find("alice").unwrap(), Some(profile));
@@ -155,7 +155,7 @@ mod tests {
     #[test]
     fn rejects_path_names_and_ignores_files() {
         let temp = tempdir().unwrap();
-        let store = ProfileStore::new(temp.path().join("profiles"));
+        let store = ProfileStore::new(temp.path());
         assert!(store.create("../outside").is_err());
         fs::create_dir_all(store.root()).unwrap();
         fs::write(store.root().join("not-a-profile"), "").unwrap();
