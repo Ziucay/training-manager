@@ -3,8 +3,10 @@ use std::path::PathBuf;
 
 use super::exercise_tab::ExerciseTab;
 use super::profiles_screen::ProfilesScreen;
+use super::training_tab::TrainingTab;
 use crate::exercise::ExerciseLibrary;
 use crate::profile::{ProfileStore, UserProfile};
+use crate::training::TrainingSessionStore;
 
 /// Top-level navigation tabs in the main window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,10 +41,11 @@ pub struct TrainingManagerApp {
     profile: Option<UserProfile>,
     profile_screen: ProfilesScreen,
     exercise_tab: ExerciseTab,
+    training_tab: Option<TrainingTab>,
 }
 
 impl TrainingManagerApp {
-    /// Creates the app rooted at the given `user-profiles` folder path.
+    /// Creates the app rooted at the given application data directory.
     pub fn new(app_root: PathBuf) -> Self {
 
         let library = ExerciseLibrary::new(&app_root);
@@ -56,6 +59,7 @@ impl TrainingManagerApp {
             profile_screen,
             profile: None,
             exercise_tab,
+            training_tab: None,
         }
     }
 
@@ -130,7 +134,11 @@ impl eframe::App for TrainingManagerApp {
             return;
         }
         else if self.profile.is_none() {
-            self.profile = self.profile_screen.profile.take();
+            if let Some(profile) = self.profile_screen.profile.take() {
+                let session_store = TrainingSessionStore::new(&profile.folder_path);
+                self.training_tab = Some(TrainingTab::new(session_store));
+                self.profile = Some(profile);
+            }
         }
         self.show_top_bar(ctx);
 
@@ -139,7 +147,15 @@ impl eframe::App for TrainingManagerApp {
                 .exercise_tab
                 .show(ui, ctx),
             MainTab::TrainingSessions => {
-                Self::show_placeholder(ui, "Training Sessions", "Planned for roadmap step 3.")
+                if let Some(training_tab) = &mut self.training_tab {
+                    training_tab.show(ui, ctx, self.exercise_tab.exercises());
+                } else {
+                    Self::show_placeholder(
+                        ui,
+                        "Training Sessions",
+                        "Select a user profile to manage training sessions.",
+                    );
+                }
             }
             MainTab::TrainingHistory => {
                 Self::show_placeholder(ui, "Training History", "Planned for roadmap step 4.")
