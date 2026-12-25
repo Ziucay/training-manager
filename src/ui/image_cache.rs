@@ -164,7 +164,11 @@ fn try_load_gif(
 
     if decoded_frames.len() == 1 {
         let color_image = ColorImage::from_rgba_unmultiplied(size, first_buf.as_raw());
-        let texture = ctx.load_texture(path.display().to_string(), color_image, TextureOptions::LINEAR);
+        let texture = ctx.load_texture(
+            path.display().to_string(),
+            color_image,
+            TextureOptions::LINEAR,
+        );
         return Ok(CachedEntry::Static {
             texture,
             size,
@@ -218,7 +222,11 @@ fn load_static_image(
 
     let size = [image.width() as usize, image.height() as usize];
     let color_image = ColorImage::from_rgba_unmultiplied(size, image.as_raw());
-    let texture = ctx.load_texture(path.display().to_string(), color_image, TextureOptions::LINEAR);
+    let texture = ctx.load_texture(
+        path.display().to_string(),
+        color_image,
+        TextureOptions::LINEAR,
+    );
 
     Ok(CachedEntry::Static {
         texture,
@@ -242,7 +250,13 @@ mod tests {
 
     #[test]
     fn compute_fit_size_handles_zero_dimensions() {
-        assert_eq!(compute_fit_size(Vec2::ZERO, Vec2::new(100.0, 100.0)), Vec2::ZERO);
-        assert_eq!(compute_fit_size(Vec2::new(100.0, 100.0), Vec2::ZERO), Vec2::ZERO);
+        assert_eq!(
+            compute_fit_size(Vec2::ZERO, Vec2::new(100.0, 100.0)),
+            Vec2::ZERO
+        );
+        assert_eq!(
+            compute_fit_size(Vec2::new(100.0, 100.0), Vec2::ZERO),
+            Vec2::ZERO
+        );
     }
 }

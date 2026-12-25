@@ -1,9 +1,9 @@
 use eframe::egui::{self, Color32, CornerRadius, RichText, Stroke, Vec2};
 use std::path::{Path, PathBuf};
 
-use super::image_cache::{compute_fit_size, ImageCache};
+use super::image_cache::{ImageCache, compute_fit_size};
 use crate::exercise::{
-    parse_tags, Exercise, ExerciseInput, ExerciseLibrary, LoadWarning, ALLOWED_IMAGE_EXTENSIONS,
+    ALLOWED_IMAGE_EXTENSIONS, Exercise, ExerciseInput, ExerciseLibrary, LoadWarning, parse_tags,
 };
 
 const CARD_MIN_WIDTH: f32 = 230.0;
@@ -250,9 +250,9 @@ impl ExerciseTab {
                 (((available_width + CARD_SPACING) / (CARD_MIN_WIDTH + CARD_SPACING)).floor()
                     as usize)
                     .max(1);
-            let card_width =
-                ((available_width - CARD_SPACING * (cols.saturating_sub(1) as f32)) / cols as f32)
-                    .max(180.0);
+            let card_width = ((available_width - CARD_SPACING * (cols.saturating_sub(1) as f32))
+                / cols as f32)
+                .max(180.0);
 
             for row in filtered.chunks(cols) {
                 ui.horizontal(|ui| {
@@ -298,7 +298,9 @@ impl ExerciseTab {
                     self.pending_delete = Some(exercise.name.clone());
                 }
                 if ui.button("Edit").clicked() {
-                    *next_view = Some(ExerciseTabView::Form(ExerciseFormState::new_edit(&exercise)));
+                    *next_view = Some(ExerciseTabView::Form(ExerciseFormState::new_edit(
+                        &exercise,
+                    )));
                 }
             });
         });
@@ -557,42 +559,41 @@ fn show_exercise_card(
         .show(ui, |ui| {
             ui.set_width((width - 20.0).max(120.0));
             ui.vertical_centered(|ui| {
-            
-            
-            ui.set_min_height(CARD_IMAGE_HEIGHT + 115.0);
+                ui.set_min_height(CARD_IMAGE_HEIGHT + 115.0);
 
-            show_image_box(
-                ui,
-                ctx,
-                image_cache,
-                &exercise.image_path,
-                Vec2::new(ui.available_width(), CARD_IMAGE_HEIGHT),
-            );
+                show_image_box(
+                    ui,
+                    ctx,
+                    image_cache,
+                    &exercise.image_path,
+                    Vec2::new(ui.available_width(), CARD_IMAGE_HEIGHT),
+                );
 
-            ui.add_space(8.0);
-            ui.add(
-                egui::Label::new(RichText::new(&exercise.name ).strong().size(15.0)).truncate(),
-            );
-            ui.add_space(4.0);
+                ui.add_space(8.0);
+                ui.add(
+                    egui::Label::new(RichText::new(&exercise.name).strong().size(15.0)).truncate(),
+                );
+                ui.add_space(4.0);
 
-            let (visible_tags, hidden_count) = split_visible_tags(&exercise.tags, CARD_MAX_TAGS);
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
-                if visible_tags.is_empty() {
-                    ui.label(RichText::new("No tags").small().italics().weak());
-                } else {
-                    for tag in visible_tags {
-                        show_tag_pill(ui, tag);
+                let (visible_tags, hidden_count) =
+                    split_visible_tags(&exercise.tags, CARD_MAX_TAGS);
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
+                    if visible_tags.is_empty() {
+                        ui.label(RichText::new("No tags").small().italics().weak());
+                    } else {
+                        for tag in visible_tags {
+                            show_tag_pill(ui, tag);
+                        }
+                        if hidden_count > 0 {
+                            ui.label(RichText::new(format!("+{hidden_count}")).small().weak());
+                        }
                     }
-                    if hidden_count > 0 {
-                        ui.label(RichText::new(format!("+{hidden_count}")).small().weak());
-                    }
-                }
-            });
+                });
 
-            ui.add_space(6.0);
-            let snippet = truncate_text(&exercise.description, CARD_MAX_DESC_CHARS);
-            ui.label(RichText::new(snippet).small().weak());
+                ui.add_space(6.0);
+                let snippet = truncate_text(&exercise.description, CARD_MAX_DESC_CHARS);
+                ui.label(RichText::new(snippet).small().weak());
             })
         });
 
@@ -735,6 +736,9 @@ mod tests {
     #[test]
     fn truncate_text_collapses_whitespace_and_adds_ellipsis() {
         assert_eq!(truncate_text("Short\n  text", 40), "Short text");
-        assert_eq!(truncate_text("One two three four five", 10), "One two th...");
+        assert_eq!(
+            truncate_text("One two three four five", 10),
+            "One two th..."
+        );
     }
 }

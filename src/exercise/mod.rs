@@ -14,7 +14,7 @@ mod model;
 
 pub use library::{ExerciseLibrary, LoadWarning};
 pub use model::{
-    format_tags, is_allowed_image_extension, is_valid_image_filename, parse_tags,
-    validate_folder_name, validate_image_path, Exercise, ExerciseError, ExerciseInput,
-    ALLOWED_IMAGE_EXTENSIONS, DESCRIPTION_FILENAME, IMAGE_BASENAME, TAGS_FILENAME,
+    ALLOWED_IMAGE_EXTENSIONS, DESCRIPTION_FILENAME, Exercise, ExerciseError, ExerciseInput,
+    IMAGE_BASENAME, TAGS_FILENAME, format_tags, is_allowed_image_extension,
+    is_valid_image_filename, parse_tags, validate_folder_name, validate_image_path,
 };
