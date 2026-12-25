@@ -88,6 +88,11 @@ impl ExerciseTab {
         tab
     }
 
+    /// Returns the currently loaded exercises from the library.
+    pub fn exercises(&self) -> &[Exercise] {
+        &self.exercises
+    }
+
     /// Reloads all exercises from disk.
     pub fn reload(&mut self) {
         if let Err(err) = self.library.ensure_root_exists() {
