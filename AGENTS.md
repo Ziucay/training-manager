@@ -70,7 +70,7 @@ Training sesions history shows cards of all previous training sessions for the c
 
 ### Settings
 
-Sttings should include all necessary options for a user to configure. They should be saved as a JSON in user's profile. So far there's no specific list of that should be in the settings, so it's allowed to add all that seems reasonable.
+Settings should include all necessary options for a user to configure. They should be saved as a JSON in user's profile. So far there's no specific list of that should be in the settings, so it's allowed to add all that seems reasonable.
 
 
 # Tech stack
@@ -124,7 +124,7 @@ Keep to the Rust's most popular coding conventions, rely on official sources and
 Steps specified as (Done) are considered complete, do not reimplement them.
 
 1. (Done) The application has a core logic for exercise library. UI can show exercises, and add new ones. UI can be opened and closed. UI is responsive and resizable reasonably for computer screen. Exercise library tab is fully functional.
-2. The application has a core logic for user profiles. It has functional greeting screen with features described above.
+2. (Done) The application has a core logic for user profiles. It has functional greeting screen with features described above.
 3. The application has a core logic for training sessions as described. The Training Sessions tab is fully functional. Training history not implemented right now.
 4. The application can save training history, The training history tab is fully functional.
 5. To be decided later.
