@@ -117,7 +117,9 @@ pub fn validate_folder_name(raw_name: &str) -> Result<String, ExerciseError> {
 /// Returns `true` if `ext` is an allowed image extension (case-insensitive).
 pub fn is_allowed_image_extension(ext: &str) -> bool {
     let lower = ext.to_ascii_lowercase();
-    ALLOWED_IMAGE_EXTENSIONS.iter().any(|allowed| *allowed == lower)
+    ALLOWED_IMAGE_EXTENSIONS
+        .iter()
+        .any(|allowed| *allowed == lower)
 }
 
 /// Returns `true` if `filename` matches `Image.<ext>` case-insensitively,

@@ -2,7 +2,9 @@ use eframe::egui;
 use std::path::PathBuf;
 
 use super::exercise_tab::ExerciseTab;
+use super::profiles_screen::ProfilesScreen;
 use crate::exercise::ExerciseLibrary;
+use crate::profile::{ProfileStore, UserProfile};
 
 /// Top-level navigation tabs in the main window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -34,16 +36,25 @@ impl MainTab {
 /// Root `eframe` application holding navigation state and tab views.
 pub struct TrainingManagerApp {
     active_tab: MainTab,
+    profile: Option<UserProfile>,
+    profile_screen: ProfilesScreen,
     exercise_tab: ExerciseTab,
 }
 
 impl TrainingManagerApp {
-    /// Creates the app rooted at the given `exercise-library` folder path.
-    pub fn new(exercise_library_root: PathBuf) -> Self {
-        let library = ExerciseLibrary::new(exercise_library_root);
+    /// Creates the app rooted at the given `user-profiles` folder path.
+    pub fn new(app_root: PathBuf) -> Self {
+
+        let library = ExerciseLibrary::new(&app_root);
         let exercise_tab = ExerciseTab::new(library);
+
+        let profile_store = ProfileStore::new(&app_root);
+        let profile_screen = ProfilesScreen::new(profile_store);
+        
         Self {
             active_tab: MainTab::ExerciseLibrary,
+            profile_screen,
+            profile: None,
             exercise_tab,
         }
     }
@@ -84,7 +95,9 @@ impl TrainingManagerApp {
                             .on_hover_text("Toggle fullscreen")
                             .clicked()
                         {
-                            ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(!is_fullscreen));
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(
+                                !is_fullscreen,
+                            ));
                         }
 
                         if ui
@@ -111,20 +124,26 @@ impl TrainingManagerApp {
 
 impl eframe::App for TrainingManagerApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if self.profile.is_none() && self.profile_screen.profile.is_none() {
+
+            egui::CentralPanel::default().show(ctx, |ui| self.profile_screen.show(ui, ctx));
+            return;
+        }
+        else if self.profile.is_none() {
+            self.profile = self.profile_screen.profile.take();
+        }
         self.show_top_bar(ctx);
 
         egui::CentralPanel::default().show(ctx, |ui| match self.active_tab {
-            MainTab::ExerciseLibrary => self.exercise_tab.show(ui, ctx),
-            MainTab::TrainingSessions => Self::show_placeholder(
-                ui,
-                "Training Sessions",
-                "Planned for roadmap step 3.",
-            ),
-            MainTab::TrainingHistory => Self::show_placeholder(
-                ui,
-                "Training History",
-                "Planned for roadmap step 4.",
-            ),
+            MainTab::ExerciseLibrary => self
+                .exercise_tab
+                .show(ui, ctx),
+            MainTab::TrainingSessions => {
+                Self::show_placeholder(ui, "Training Sessions", "Planned for roadmap step 3.")
+            }
+            MainTab::TrainingHistory => {
+                Self::show_placeholder(ui, "Training History", "Planned for roadmap step 4.")
+            }
             MainTab::Settings => Self::show_placeholder(
                 ui,
                 "Settings",

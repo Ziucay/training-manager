@@ -3,5 +3,6 @@
 mod app;
 mod exercise_tab;
 mod image_cache;
+mod profiles_screen;
 
 pub use app::{MainTab, TrainingManagerApp};
