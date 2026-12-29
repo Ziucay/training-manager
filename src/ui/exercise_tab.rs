@@ -1,7 +1,6 @@
 use eframe::egui::{self, Color32, CornerRadius, RichText, Stroke, Vec2};
 use std::path::{Path, PathBuf};
 
-use super::image_cache::{ImageCache, ImageLoadState, compute_fit_size};
 use crate::exercise::{
     ALLOWED_IMAGE_EXTENSIONS, Exercise, ExerciseInput, ExerciseLibrary, LoadWarning, parse_tags,
 };
@@ -104,7 +103,7 @@ impl ExerciseTab {
         self.warnings = warnings;
     }
 
-    pub fn show(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, image_cache: &mut ImageCache) {
+    pub fn show(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         if let Some(msg) = &self.status {
             let color = if msg.is_error {
                 Color32::from_rgb(200, 70, 70)
@@ -139,18 +138,17 @@ impl ExerciseTab {
 
         match &mut self.view {
             ExerciseTabView::Grid => {
-                self.show_grid(ui, ctx, image_cache, &mut next_view, &mut reload_after);
+                self.show_grid(ui, ctx, &mut next_view, &mut reload_after);
             }
             ExerciseTabView::Detail(name) => {
                 let target_name = name.clone();
-                self.show_detail(ui, ctx, image_cache, &target_name, &mut next_view);
+                self.show_detail(ui, ctx, &target_name, &mut next_view);
             }
             ExerciseTabView::Form(form) => {
                 show_form(
                     ui,
                     ctx,
                     &self.library,
-                    image_cache,
                     form,
                     &mut next_view,
                     &mut reload_after,
@@ -167,7 +165,7 @@ impl ExerciseTab {
             self.view = view;
         }
         if reload_after {
-            image_cache.clear();
+            ctx.forget_all_images();
             self.reload();
         }
     }
@@ -176,7 +174,6 @@ impl ExerciseTab {
         &mut self,
         ui: &mut egui::Ui,
         ctx: &egui::Context,
-        image_cache: &mut ImageCache,
         next_view: &mut Option<ExerciseTabView>,
         reload_after: &mut bool,
     ) {
@@ -262,8 +259,7 @@ impl ExerciseTab {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = CARD_SPACING;
                     for exercise in row {
-                        if show_exercise_card(ui, ctx, image_cache, exercise, card_width)
-                        {
+                        if show_exercise_card(ui, ctx, exercise, card_width) {
                             *next_view = Some(ExerciseTabView::Detail(exercise.name.clone()));
                         }
                     }
@@ -276,8 +272,7 @@ impl ExerciseTab {
     fn show_detail(
         &mut self,
         ui: &mut egui::Ui,
-        ctx: &egui::Context,
-        image_cache: &mut ImageCache,
+        _ctx: &egui::Context,
         target_name: &str,
         next_view: &mut Option<ExerciseTabView>,
     ) {
@@ -318,8 +313,6 @@ impl ExerciseTab {
             let max_img_height = 380.0;
             show_image_box(
                 ui,
-                ctx,
-                image_cache,
                 &exercise.image_path,
                 Vec2::new(max_img_width, max_img_height),
             );
@@ -412,7 +405,6 @@ fn show_form(
     ui: &mut egui::Ui,
     ctx: &egui::Context,
     library: &ExerciseLibrary,
-    image_cache: &mut ImageCache,
     form: &mut ExerciseFormState,
     next_view: &mut Option<ExerciseTabView>,
     reload_after: &mut bool,
@@ -499,7 +491,7 @@ fn show_form(
             .or(form.current_image.as_deref());
         if let Some(path) = preview_path {
             ui.add_space(8.0);
-            show_image_box(ui, ctx, image_cache, path, Vec2::new(320.0, 200.0));
+            show_image_box(ui, path, Vec2::new(320.0, 200.0));
         }
 
         ui.add_space(16.0);
@@ -520,9 +512,9 @@ fn show_form(
                 match result {
                     Ok(saved) => {
                         if let Some(old_img) = &form.current_image {
-                            image_cache.invalidate(old_img);
+                            ctx.forget_image(&path_to_file_uri(old_img));
                         }
-                        image_cache.invalidate(&saved.image_path);
+                        ctx.forget_image(&path_to_file_uri(&saved.image_path));
                         *status = Some(StatusMessage {
                             text: if is_editing {
                                 format!("Updated exercise '{}'.", saved.name)
@@ -554,7 +546,6 @@ fn show_form(
 fn show_exercise_card(
     ui: &mut egui::Ui,
     ctx: &egui::Context,
-    image_cache: &mut ImageCache,
     exercise: &Exercise,
     width: f32,
 ) -> bool {
@@ -572,8 +563,6 @@ fn show_exercise_card(
 
                 show_image_box(
                     ui,
-                    ctx,
-                    image_cache,
                     &exercise.image_path,
                     Vec2::new(ui.available_width(), CARD_IMAGE_HEIGHT),
                 );
@@ -636,42 +625,26 @@ fn show_tag_pill(ui: &mut egui::Ui, tag: &str) {
         });
 }
 
-fn show_image_box(
-    ui: &mut egui::Ui,
-    ctx: &egui::Context,
-    image_cache: &mut ImageCache,
-    path: &Path,
-    bounds: Vec2,
-) {
+/// Converts a filesystem path into a `file://` URI suitable for `egui_extras`.
+pub(crate) fn path_to_file_uri(path: &Path) -> String {
+    let abs = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    format!("file://{}", abs.to_string_lossy())
+}
+
+/// Renders an image from `path` inside a rounded box of size `bounds` using `egui_extras`.
+pub(crate) fn show_image_box(ui: &mut egui::Ui, path: &Path, bounds: Vec2) {
     let (rect, _response) = ui.allocate_exact_size(bounds, egui::Sense::hover());
     ui.painter()
         .rect_filled(rect, CornerRadius::same(6), ui.visuals().faint_bg_color);
 
-    match image_cache.get(ctx, path) {
-        ImageLoadState::Ready(loaded) => {
-            let draw_size = compute_fit_size(loaded.natural_size, bounds);
-            let img_rect = egui::Rect::from_center_size(rect.center(), draw_size);
-            egui::Image::new((loaded.texture_id, draw_size)).paint_at(ui, img_rect);
-        }
-        ImageLoadState::Loading => {
-            ui.painter().text(
-                rect.center(),
-                egui::Align2::CENTER_CENTER,
-                "Loading...",
-                egui::FontId::proportional(12.0),
-                ui.visuals().weak_text_color(),
-            );
-        }
-        ImageLoadState::Failed(err) => {
-            ui.painter().text(
-                rect.center(),
-                egui::Align2::CENTER_CENTER,
-                truncate_text(&err, 42),
-                egui::FontId::proportional(12.0),
-                ui.visuals().weak_text_color(),
-            );
-        }
-    }
+    let uri = path_to_file_uri(path);
+    ui.put(
+        rect,
+        egui::Image::new(uri)
+            .max_size(bounds)
+            .maintain_aspect_ratio(true)
+            .corner_radius(CornerRadius::same(6)),
+    );
 }
 
 /// Filters exercises by case-insensitive substring match against name, tags, or description.
