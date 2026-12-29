@@ -2,9 +2,11 @@ use eframe::egui;
 use std::path::PathBuf;
 
 use super::exercise_tab::ExerciseTab;
+use super::history_tab::HistoryTab;
 use super::profiles_screen::ProfilesScreen;
 use super::training_tab::TrainingTab;
 use crate::exercise::ExerciseLibrary;
+use crate::history::HistoryStore;
 use crate::profile::{ProfileStore, UserProfile};
 use crate::training::TrainingSessionStore;
 
@@ -42,6 +44,8 @@ pub struct TrainingManagerApp {
     profile_screen: ProfilesScreen,
     exercise_tab: ExerciseTab,
     training_tab: Option<TrainingTab>,
+    history_store: Option<HistoryStore>,
+    history_tab: Option<HistoryTab>,
 }
 
 impl TrainingManagerApp {
@@ -60,6 +64,20 @@ impl TrainingManagerApp {
             profile: None,
             exercise_tab,
             training_tab: None,
+            history_store: None,
+            history_tab: None,
+        }
+    }
+
+    fn save_active_session_to_history(&mut self) {
+        if let (Some(training_tab), Some(history_store)) =
+            (&mut self.training_tab, &self.history_store)
+        {
+            if training_tab.save_active_if_needed(history_store) {
+                if let Some(history_tab) = &mut self.history_tab {
+                    history_tab.reload();
+                }
+            }
         }
     }
 
@@ -86,6 +104,7 @@ impl TrainingManagerApp {
                             .on_hover_text("Close application")
                             .clicked()
                         {
+                            self.save_active_session_to_history();
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
 
@@ -136,19 +155,30 @@ impl eframe::App for TrainingManagerApp {
         else if self.profile.is_none() {
             if let Some(profile) = self.profile_screen.profile.take() {
                 let session_store = TrainingSessionStore::new(&profile.folder_path);
+                let history_store = HistoryStore::new(&profile.folder_path);
                 self.training_tab = Some(TrainingTab::new(session_store));
+                self.history_tab = Some(HistoryTab::new(history_store.clone()));
+                self.history_store = Some(history_store);
                 self.profile = Some(profile);
             }
         }
         self.show_top_bar(ctx);
 
+        let mut history_updated = false;
         egui::CentralPanel::default().show(ctx, |ui| match self.active_tab {
             MainTab::ExerciseLibrary => self
                 .exercise_tab
                 .show(ui, ctx),
             MainTab::TrainingSessions => {
-                if let Some(training_tab) = &mut self.training_tab { 
-                    training_tab.show(ui, ctx, self.exercise_tab.exercises());
+                if let (Some(training_tab), Some(history_store)) =
+                    (&mut self.training_tab, &self.history_store)
+                {
+                    history_updated = training_tab.show(
+                        ui,
+                        ctx,
+                        self.exercise_tab.exercises(),
+                        history_store,
+                    );
                 } else {
                     Self::show_placeholder( // TODO: this should never happen, but we need to handle the case where the training tab is not initialized yet.
                         ui,
@@ -158,7 +188,15 @@ impl eframe::App for TrainingManagerApp {
                 }
             }
             MainTab::TrainingHistory => {
-                Self::show_placeholder(ui, "Training History", "Planned for roadmap step 4.")
+                if let Some(history_tab) = &mut self.history_tab {
+                    history_tab.show(ui, ctx);
+                } else {
+                    Self::show_placeholder(
+                        ui,
+                        "Training History",
+                        "Select a user profile to view training history.",
+                    );
+                }
             }
             MainTab::Settings => Self::show_placeholder(
                 ui,
@@ -166,5 +204,15 @@ impl eframe::App for TrainingManagerApp {
                 "User profile settings will be added in an upcoming step.",
             ),
         });
+
+        if history_updated {
+            if let Some(history_tab) = &mut self.history_tab {
+                history_tab.reload();
+            }
+        }
+    }
+
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        self.save_active_session_to_history();
     }
 }
