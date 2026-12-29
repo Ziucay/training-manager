@@ -2,6 +2,7 @@
 
 mod app;
 mod exercise_tab;
+mod history_tab;
 mod profiles_screen;
 mod training_tab;
 
