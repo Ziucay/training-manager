@@ -2,8 +2,7 @@ use eframe::egui::{self, Color32, CornerRadius, RichText, Stroke, Vec2};
 use std::path::Path;
 use std::time::Duration;
 
-use super::exercise_tab::truncate_text;
-use super::image_cache::{ImageCache, ImageLoadState, compute_fit_size};
+use super::exercise_tab::{show_image_box, truncate_text};
 use crate::exercise::Exercise;
 use crate::training::{
     ActiveSession, DEFAULT_GRACE_PERIOD_SECS, SessionExercise, SessionItem, SessionLoadWarning,
@@ -346,15 +345,8 @@ impl TrainingTab {
         self.warnings = warnings;
     }
 
-    /// Renders the Training Sessions tab using the current list of library exercises
-    /// and the shared [`ImageCache`].
-    pub fn show(
-        &mut self,
-        ui: &mut egui::Ui,
-        ctx: &egui::Context,
-        library_exercises: &[Exercise],
-        image_cache: &mut ImageCache,
-    ) {
+    /// Renders the Training Sessions tab using the current list of library exercises.
+    pub fn show(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, library_exercises: &[Exercise]) {
         if let Some(msg) = &self.status {
             let color = if msg.is_error {
                 Color32::from_rgb(200, 70, 70)
@@ -411,7 +403,6 @@ impl TrainingTab {
                     ctx,
                     runner,
                     library_exercises,
-                    image_cache,
                     &mut next_view,
                 );
                 if let Some(secs) = updated_grace {
@@ -1102,7 +1093,6 @@ fn show_runner(
     ctx: &egui::Context,
     runner: &mut SessionRunnerState,
     library_exercises: &[Exercise],
-    image_cache: &mut ImageCache,
     next_view: &mut Option<TrainingTabView>,
 ) -> Option<u32> {
     let mut updated_grace = None;
@@ -1178,24 +1168,15 @@ fn show_runner(
         ui.columns(2, |columns| {
             show_current_exercise_panel(
                 &mut columns[0],
-                ctx,
                 runner,
                 &current,
                 image_path.as_deref(),
-                image_cache,
             );
             show_timeline_panel(&mut columns[1], &runner.active);
         });
     } else {
         egui::ScrollArea::vertical().show(ui, |ui| {
-            show_current_exercise_panel(
-                ui,
-                ctx,
-                runner,
-                &current,
-                image_path.as_deref(),
-                image_cache,
-            );
+            show_current_exercise_panel(ui, runner, &current, image_path.as_deref());
             ui.add_space(12.0);
             show_timeline_panel(ui, &runner.active);
         });
@@ -1206,11 +1187,9 @@ fn show_runner(
 
 fn show_current_exercise_panel(
     ui: &mut egui::Ui,
-    ctx: &egui::Context,
     runner: &mut SessionRunnerState,
     current: &crate::training::SessionStep,
     image_path: Option<&Path>,
-    image_cache: &mut ImageCache,
 ) {
     let highlight_stroke = ui.visuals().selection.stroke.color;
     egui::Frame::NONE
@@ -1246,7 +1225,7 @@ fn show_current_exercise_panel(
             ui.add_space(6.0);
 
             if let Some(path) = image_path {
-                show_exercise_preview_image(ui, ctx, image_cache, path, Vec2::new(280.0, 170.0));
+                show_image_box(ui, path, Vec2::new(280.0, 170.0));
                 ui.add_space(8.0);
             }
 
@@ -1548,43 +1527,6 @@ fn show_runner_summary(
             *next_view = Some(TrainingTabView::Grid);
         }
     });
-}
-
-fn show_exercise_preview_image(
-    ui: &mut egui::Ui,
-    ctx: &egui::Context,
-    image_cache: &mut ImageCache,
-    path: &Path,
-    bounds: Vec2,
-) {
-    let (rect, _) = ui.allocate_exact_size(bounds, egui::Sense::hover());
-    ui.painter()
-        .rect_filled(rect, CornerRadius::same(6), ui.visuals().faint_bg_color);
-    match image_cache.get(ctx, path) {
-        ImageLoadState::Ready(loaded) => {
-            let draw_size = compute_fit_size(loaded.natural_size, bounds);
-            let img_rect = egui::Rect::from_center_size(rect.center(), draw_size);
-            egui::Image::new((loaded.texture_id, draw_size)).paint_at(ui, img_rect);
-        }
-        ImageLoadState::Loading => {
-            ui.painter().text(
-                rect.center(),
-                egui::Align2::CENTER_CENTER,
-                "Loading...",
-                egui::FontId::proportional(12.0),
-                ui.visuals().weak_text_color(),
-            );
-        }
-        ImageLoadState::Failed(err) => {
-            ui.painter().text(
-                rect.center(),
-                egui::Align2::CENTER_CENTER,
-                truncate_text(&err, 42),
-                egui::FontId::proportional(12.0),
-                ui.visuals().weak_text_color(),
-            );
-        }
-    }
 }
 
 /// Filters training sessions by case-insensitive substring match against name,
