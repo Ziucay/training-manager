@@ -2,7 +2,6 @@ use eframe::egui;
 use std::path::PathBuf;
 
 use super::exercise_tab::ExerciseTab;
-use super::image_cache::ImageCache;
 use super::profiles_screen::ProfilesScreen;
 use super::training_tab::TrainingTab;
 use crate::exercise::ExerciseLibrary;
@@ -43,7 +42,6 @@ pub struct TrainingManagerApp {
     profile_screen: ProfilesScreen,
     exercise_tab: ExerciseTab,
     training_tab: Option<TrainingTab>,
-    image_cache: ImageCache,
 }
 
 impl TrainingManagerApp {
@@ -62,7 +60,6 @@ impl TrainingManagerApp {
             profile: None,
             exercise_tab,
             training_tab: None,
-            image_cache: ImageCache::new(),
         }
     }
 
@@ -148,15 +145,10 @@ impl eframe::App for TrainingManagerApp {
         egui::CentralPanel::default().show(ctx, |ui| match self.active_tab {
             MainTab::ExerciseLibrary => self
                 .exercise_tab
-                .show(ui, ctx, &mut self.image_cache),
+                .show(ui, ctx),
             MainTab::TrainingSessions => {
                 if let Some(training_tab) = &mut self.training_tab {
-                    training_tab.show(
-                        ui,
-                        ctx,
-                        self.exercise_tab.exercises(),
-                        &mut self.image_cache,
-                    );
+                    training_tab.show(ui, ctx, self.exercise_tab.exercises());
                 } else {
                     Self::show_placeholder(
                         ui,

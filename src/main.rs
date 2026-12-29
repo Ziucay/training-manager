@@ -14,6 +14,9 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "Training Manager",
         native_options,
-        Box::new(move |_cc| Ok(Box::new(TrainingManagerApp::new(PathBuf::from("."))))),
+        Box::new(move |cc| {
+            egui_extras::install_image_loaders(&cc.egui_ctx);
+            Ok(Box::new(TrainingManagerApp::new(PathBuf::from("."))))
+        }),
     )
 }

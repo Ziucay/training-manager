@@ -51,4 +51,4 @@ cargo test
 - `src/ui/app.rs`: Main window shell, navigation tabs, and window controls.
 - `src/ui/exercise_tab.rs`: Exercise card grid, detail view, create/edit form, and delete confirmation dialog.
 - `src/ui/training_tab.rs`: Training sessions card grid, detail view, loop/exercise builder form, delete confirmation, and live guided workout runner.
-- `src/ui/image_cache.rs`: PNG/JPEG/GIF decoder and GPU texture cache (with GIF animation support).
+- Images (PNG, JPEG, animated GIF) are loaded and cached via `egui_extras`.
