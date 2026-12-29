@@ -125,6 +125,6 @@ Steps specified as (Done) are considered complete, do not reimplement them.
 
 1. (Done) The application has a core logic for exercise library. UI can show exercises, and add new ones. UI can be opened and closed. UI is responsive and resizable reasonably for computer screen. Exercise library tab is fully functional.
 2. (Done) The application has a core logic for user profiles. It has functional greeting screen with features described above.
-3. The application has a core logic for training sessions as described. The Training Sessions tab is fully functional. Training history not implemented right now.
+3. (Done) The application has a core logic for training sessions as described. The Training Sessions tab is fully functional. Training history not implemented right now.
 4. The application can save training history, The training history tab is fully functional.
 5. To be decided later.
