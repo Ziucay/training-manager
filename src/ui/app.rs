@@ -147,10 +147,10 @@ impl eframe::App for TrainingManagerApp {
                 .exercise_tab
                 .show(ui, ctx),
             MainTab::TrainingSessions => {
-                if let Some(training_tab) = &mut self.training_tab {
+                if let Some(training_tab) = &mut self.training_tab { 
                     training_tab.show(ui, ctx, self.exercise_tab.exercises());
                 } else {
-                    Self::show_placeholder(
+                    Self::show_placeholder( // TODO: this should never happen, but we need to handle the case where the training tab is not initialized yet.
                         ui,
                         "Training Sessions",
                         "Select a user profile to manage training sessions.",

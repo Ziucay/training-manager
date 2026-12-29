@@ -11,8 +11,8 @@ use crate::training::{
 
 const CARD_MIN_WIDTH: f32 = 260.0;
 const CARD_SPACING: f32 = 14.0;
-const CARD_MAX_SUMMARY_CHARS: usize = 120;
-const CARD_MAX_DESC_CHARS: usize = 96;
+const CARD_MAX_SUMMARY_CHARS: usize = 200;
+const CARD_MAX_DESC_CHARS: usize = 200;
 
 enum TrainingTabView {
     Grid,
@@ -709,7 +709,8 @@ fn show_session_card(
             ui.set_width((width - 24.0).max(160.0));
             ui.set_min_height(130.0);
 
-            ui.add(
+            ui.vertical(|ui| {
+                ui.add(
                 egui::Label::new(RichText::new(&session.name).strong().size(15.5)).truncate(),
             );
             ui.add_space(6.0);
@@ -728,6 +729,7 @@ fn show_session_card(
                 let desc = truncate_text(&session.description, CARD_MAX_DESC_CHARS);
                 ui.label(RichText::new(desc).small().weak());
             }
+            })
         });
 
     let response = ui.interact(

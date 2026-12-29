@@ -49,6 +49,7 @@ cargo test
 - `src/training/storage.rs`: `TrainingSessionStore` JSON CRUD operations inside each profile's `training-sessions/` folder.
 - `src/training/runner.rs`: `flatten_session`, `ExerciseTimer` (with grace period), and `ActiveSession` runtime state.
 - `src/ui/app.rs`: Main window shell, navigation tabs, and window controls.
+- `src/ui/profiles_screen.rs`: Greeting screen with profile selection and new profile creation.
 - `src/ui/exercise_tab.rs`: Exercise card grid, detail view, create/edit form, and delete confirmation dialog.
 - `src/ui/training_tab.rs`: Training sessions card grid, detail view, loop/exercise builder form, delete confirmation, and live guided workout runner.
 - Images (PNG, JPEG, animated GIF) are loaded and cached via `egui_extras`.

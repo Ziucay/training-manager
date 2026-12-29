@@ -4,6 +4,7 @@ use training_manager::ui::TrainingManagerApp;
 
 fn main() -> eframe::Result<()> {
     let native_options = eframe::NativeOptions {
+        vsync: false,
         viewport: egui::ViewportBuilder::default()
             .with_title("Training Manager")
             .with_inner_size([1160.0, 740.0])
