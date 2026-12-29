@@ -1,8 +1,9 @@
 use eframe::egui::{self, Color32, CornerRadius, RichText, Stroke, Vec2};
 use std::path::Path;
+use std::time::Duration;
 
 use super::exercise_tab::truncate_text;
-use super::image_cache::{ImageCache, compute_fit_size};
+use super::image_cache::{ImageCache, ImageLoadState, compute_fit_size};
 use crate::exercise::Exercise;
 use crate::training::{
     ActiveSession, DEFAULT_GRACE_PERIOD_SECS, SessionExercise, SessionItem, SessionLoadWarning,
@@ -308,7 +309,6 @@ pub struct TrainingTab {
     store: TrainingSessionStore,
     sessions: Vec<TrainingSession>,
     warnings: Vec<SessionLoadWarning>,
-    image_cache: ImageCache,
     search_query: String,
     view: TrainingTabView,
     pending_delete: Option<String>,
@@ -323,7 +323,6 @@ impl TrainingTab {
             store,
             sessions: Vec::new(),
             warnings: Vec::new(),
-            image_cache: ImageCache::new(),
             search_query: String::new(),
             view: TrainingTabView::Grid,
             pending_delete: None,
@@ -347,8 +346,15 @@ impl TrainingTab {
         self.warnings = warnings;
     }
 
-    /// Renders the Training Sessions tab using the current list of library exercises.
-    pub fn show(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, library_exercises: &[Exercise]) {
+    /// Renders the Training Sessions tab using the current list of library exercises
+    /// and the shared [`ImageCache`].
+    pub fn show(
+        &mut self,
+        ui: &mut egui::Ui,
+        ctx: &egui::Context,
+        library_exercises: &[Exercise],
+        image_cache: &mut ImageCache,
+    ) {
         if let Some(msg) = &self.status {
             let color = if msg.is_error {
                 Color32::from_rgb(200, 70, 70)
@@ -405,7 +411,7 @@ impl TrainingTab {
                     ctx,
                     runner,
                     library_exercises,
-                    &mut self.image_cache,
+                    image_cache,
                     &mut next_view,
                 );
                 if let Some(secs) = updated_grace {
@@ -1101,11 +1107,11 @@ fn show_runner(
 ) -> Option<u32> {
     let mut updated_grace = None;
 
-    // Advance timer when counting.
+    // Advance timer when counting, throttled to ~20 Hz to avoid busy-looping the UI thread.
     if runner.active.timer.is_counting() {
         let dt = ctx.input(|i| i.unstable_dt).min(0.25);
         runner.active.timer.tick(dt);
-        ctx.request_repaint();
+        ctx.request_repaint_after(Duration::from_millis(50));
     }
 
     // Header
@@ -1554,10 +1560,30 @@ fn show_exercise_preview_image(
     let (rect, _) = ui.allocate_exact_size(bounds, egui::Sense::hover());
     ui.painter()
         .rect_filled(rect, CornerRadius::same(6), ui.visuals().faint_bg_color);
-    if let Ok(loaded) = image_cache.get(ctx, path) {
-        let draw_size = compute_fit_size(loaded.natural_size, bounds);
-        let img_rect = egui::Rect::from_center_size(rect.center(), draw_size);
-        egui::Image::new((loaded.texture_id, draw_size)).paint_at(ui, img_rect);
+    match image_cache.get(ctx, path) {
+        ImageLoadState::Ready(loaded) => {
+            let draw_size = compute_fit_size(loaded.natural_size, bounds);
+            let img_rect = egui::Rect::from_center_size(rect.center(), draw_size);
+            egui::Image::new((loaded.texture_id, draw_size)).paint_at(ui, img_rect);
+        }
+        ImageLoadState::Loading => {
+            ui.painter().text(
+                rect.center(),
+                egui::Align2::CENTER_CENTER,
+                "Loading...",
+                egui::FontId::proportional(12.0),
+                ui.visuals().weak_text_color(),
+            );
+        }
+        ImageLoadState::Failed(err) => {
+            ui.painter().text(
+                rect.center(),
+                egui::Align2::CENTER_CENTER,
+                truncate_text(&err, 42),
+                egui::FontId::proportional(12.0),
+                ui.visuals().weak_text_color(),
+            );
+        }
     }
 }
 
